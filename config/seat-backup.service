@@ -1,0 +1,13 @@
+[Unit]
+Description=Create a consistent CampusSeat database snapshot
+
+[Service]
+Type=oneshot
+User=campusseat
+Group=campusseat
+UMask=0077
+ExecStart=/opt/campusseat/scripts/snapshot.sh
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/campusseat
+NoNewPrivileges=true

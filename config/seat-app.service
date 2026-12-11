@@ -1,0 +1,15 @@
+[Unit]
+Description=CampusSeat application container
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+EnvironmentFile=/etc/campusseat/app.env
+ExecStartPre=-/usr/bin/docker rm -f campusseat-app
+ExecStart=/usr/bin/docker run --rm --name campusseat-app --network host --read-only --cap-drop ALL --security-opt no-new-privileges --env DATA_URL --env APP_VERSION --env INSTANCE_NAME campusseat:1.0.0 serve app --bind ${APP_BIND} --port 8000
+ExecStop=/usr/bin/docker stop -t 5 campusseat-app
+TimeoutStopSec=15
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,44 @@
+proxy_cache_path /var/cache/nginx/campusseat levels=1:2 keys_zone=campus_rooms:8m max_size=64m inactive=1m;
+
+log_format campus escape=json '{"ts":"$time_iso8601","uri":"$uri","code":$status,"seconds":$request_time,"cache":"$upstream_cache_status","upstream":"$upstream_addr","upstream_status":"$upstream_status"}';
+
+upstream campus_apps {
+@UPSTREAM@
+    keepalive 8;
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+    ssl_certificate /etc/nginx/campusseat/tls.crt;
+    ssl_certificate_key /etc/nginx/campusseat/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log /var/log/nginx/campusseat.jsonl campus;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_connect_timeout 1s;
+    proxy_read_timeout 2s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    add_header X-Lab-Edge CampusSeat always;
+
+    location = /api/rooms {
+        proxy_pass http://campus_apps;
+@CACHE@
+        add_header X-Lab-Edge CampusSeat always;
+        add_header X-Cache $upstream_cache_status always;
+    }
+
+    location = /healthz {
+        proxy_pass http://campus_apps;
+    }
+
+    location = / {
+        proxy_pass http://campus_apps;
+    }
+
+    location / {
+        return 404;
+    }
+}

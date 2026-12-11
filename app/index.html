@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>캠퍼스 열람실 좌석 안내</title>
+  <style>
+    :root { font: 17px/1.55 system-ui, sans-serif; color: #36280f; background: #fff9e4; }
+    body { max-width: 45rem; margin: 4rem auto; padding: 0 1.25rem; }
+    h1 { line-height: 1.13; letter-spacing: -.06em; font-size: clamp(2rem, 7vw, 3.5rem); }
+    ul { list-style: none; padding: 0; }
+    li { display: grid; gap: .35rem; padding: 1rem 1.15rem; margin: .55rem 0;
+         background: #fffef8; border: 1px solid #e7cf88; border-radius: .55rem; }
+    .note { color: #69511d; font-size: .93rem; }
+    button { font: inherit; background: #f2c84b; color: #36280f; border: 0; padding: .5rem 1rem; border-radius: .4rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>캠퍼스 열람실 좌석 안내</h1>
+    <p class="note">시험 기간의 좌석 조회를 가정한 실습용 데이터입니다. 최신 변경은 최대 5초 뒤에 반영될 수 있습니다.</p>
+    <button type="button" id="refresh">새로고침</button>
+    <p id="status" role="status">좌석 정보를 불러오는 중입니다.</p>
+    <ul id="rooms"></ul>
+    <p id="version" class="note"></p>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const rooms = document.querySelector("#rooms");
+    async function refresh() {
+      status.textContent = "좌석 정보를 불러오는 중입니다.";
+      try {
+        const [response, health] = await Promise.all([fetch("/api/rooms"), fetch("/healthz")]);
+        if (!response.ok) throw new Error("Request failed");
+        const { rooms: data } = await response.json();
+        const { version } = await health.json();
+        document.querySelector("#version").textContent = `버전 ${version}`;
+        const items = data.map(({name, capacity, occupied, updated_at}) => {
+          const item = document.createElement("li");
+          const title = document.createElement("strong");
+          title.textContent = name;
+          const update = document.createElement("span");
+          update.className = "note";
+          update.textContent = `갱신 ${new Date(updated_at).toLocaleString("ko-KR")}`;
+          item.append(title, `남은 좌석 ${capacity - occupied} / ${capacity}`, update);
+          return item;
+        });
+        rooms.replaceChildren(...items);
+        status.textContent = `${items.length}개 열람실`;
+      } catch {
+        rooms.replaceChildren();
+        status.textContent = "좌석 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      }
+    }
+    document.querySelector("#refresh").addEventListener("click", refresh);
+    refresh();
+  </script>
+</body>
+</html>

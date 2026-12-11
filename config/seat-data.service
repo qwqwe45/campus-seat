@@ -1,0 +1,21 @@
+[Unit]
+Description=CampusSeat SQLite read service
+After=network-online.target
+
+[Service]
+User=campusseat
+Group=campusseat
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/campusseat/data.env
+ExecStartPre=/usr/bin/python3 /opt/campusseat/app/service.py init
+ExecStart=/usr/bin/python3 /opt/campusseat/app/service.py serve data --bind ${DATA_BIND} --port 9000
+StateDirectory=campusseat
+StateDirectoryMode=0750
+ReadWritePaths=/var/lib/campusseat
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
